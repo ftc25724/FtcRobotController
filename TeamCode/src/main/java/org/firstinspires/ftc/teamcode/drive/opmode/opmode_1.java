@@ -103,11 +103,6 @@ public class opmode_1 extends LinearOpMode {
             }
 
             if (gamepad1.y && speeddiv == 2) {
-                speeddiv = 8;
-                sleep(100);
-            }
-
-            if (gamepad1.y && speeddiv == 8) {
                 speeddiv = 4;
                 sleep(100);
             }
@@ -116,33 +111,38 @@ public class opmode_1 extends LinearOpMode {
                 imu.resetYaw();
             }
 
-            if (gamepad1.dpad_up) {
+            if (gamepad2.dpad_up) {
                 intake.setPower(100);
                 pass.setVelocity(1700);
             }
 
-            if (gamepad1.dpad_down) {
+            if (gamepad2.dpad_right) {
+                intake.setPower(-100);
+                pass.setVelocity(-1700);
+            }
+
+            if (gamepad2.dpad_down) {
                 intake.setPower(0);
                 pass.setVelocity(0);
             }
 
-            if (gamepad1.a) {
+            if (gamepad2.a) {
                 launch.setVelocity(1200);
             }
 
-            if (gamepad1.b) {
+            if (gamepad2.b) {
                 launch.setVelocity(0);
             }
 
-            if (gamepad1.dpad_left) {
+            if (gamepad2.left_bumper) {
                 STP.setPosition(0);
             }
 
-            if (gamepad1.dpad_right) {
+            if (gamepad2.right_bumper) {
                 STP.setPosition(0.1);
             }
 
-            if (gamepad1.x) {
+            if (gamepad2.x) {
                 DTI.setPosition(0);
                 sleep(3000);
                 DTI.setPosition(0.45);
