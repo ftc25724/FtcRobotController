@@ -112,12 +112,12 @@ public class opmode_1 extends LinearOpMode {
             }
 
             if (gamepad2.dpad_up) {
-                intake.setPower(100);
+                intake.setPower(1);
                 pass.setVelocity(1700);
             }
 
             if (gamepad2.dpad_right) {
-                intake.setPower(-100);
+                intake.setPower(-1);
                 pass.setVelocity(-1700);
             }
 
@@ -174,6 +174,8 @@ public class opmode_1 extends LinearOpMode {
             dashboardTelemetry.addData("yaw  ", "%4.2f", yaw);
             dashboardTelemetry.addData("launch speed", launch.getVelocity());
             dashboardTelemetry.addData("speed", speeddiv);
+            dashboardTelemetry.addData("space", 0);
+            dashboardTelemetry.addData("in", intake.getPower());
             dashboardTelemetry.update();
 
         }
