@@ -168,7 +168,7 @@ public class opmode_1 extends LinearOpMode {
             dashboardTelemetry.addData("Front left", "%4.2f", leftFrontPower);
             dashboardTelemetry.addData("Front Right", "%4.2f", rightFrontPower);
             dashboardTelemetry.addData("Back  left", "%4.2f", leftBackPower);
-            dashboardTelemetry.addData("Back  Right", "%%4.2f", rightBackPower);
+            dashboardTelemetry.addData("Back  Right", "%4.2f", rightBackPower);
             dashboardTelemetry.addData("Axial  ", "%4.2f", axial);
             dashboardTelemetry.addData("lateral  ", "%4.2f", lateral);
             dashboardTelemetry.addData("yaw  ", "%4.2f", yaw);
