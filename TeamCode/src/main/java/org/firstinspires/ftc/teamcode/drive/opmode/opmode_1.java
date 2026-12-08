@@ -1,19 +1,19 @@
 package org.firstinspires.ftc.teamcode.drive.opmode;
 
-import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-
 import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Gamepad;
+import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 @TeleOp(name="Robot: opmode_1", group="Robot")
 
@@ -76,7 +76,10 @@ public class opmode_1 extends LinearOpMode {
         waitForStart();
         runtime.reset();
 
-        int speeddiv = 2;
+        double speeddiv = 2;
+        double Launch = 0;
+        double Pass = 0;
+        double Stp = 0;
 
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
@@ -97,6 +100,10 @@ public class opmode_1 extends LinearOpMode {
 
             lateralx = lateralx * 1.1;
 
+            if (gamepad1.options) {
+                imu.resetYaw();
+            }
+
             if (gamepad1.y && speeddiv == 4) {
                 speeddiv = 2;
                 sleep(100);
@@ -107,44 +114,55 @@ public class opmode_1 extends LinearOpMode {
                 sleep(100);
             }
 
-            if (gamepad1.options) {
-                imu.resetYaw();
-            }
+//            if (STP.getPosition() == 0.2) {
+//                gamepad2.rumble(10);
+//            } else {
+//                gamepad2.stopRumble();
+//            }
 
             if (gamepad2.dpad_up) {
                 intake.setPower(1);
-                pass.setVelocity(1700);
+                pass.setVelocity(200);
             }
 
             if (gamepad2.dpad_right) {
                 intake.setPower(-1);
-                pass.setVelocity(-1700);
+                pass.setVelocity(-300);
             }
 
             if (gamepad2.dpad_down) {
                 intake.setPower(0);
-                pass.setVelocity(0);
             }
 
-            if (gamepad2.a) {
-                launch.setVelocity(1200);
+            if (gamepad2.left_trigger >= 0.5 && Pass == 0) {
+                Pass = 200;
+                sleep(300);
+            } else if (gamepad2.left_trigger >= 0.5 && Pass == 200) {
+                Pass = 0;
+                sleep(300);
             }
 
-            if (gamepad2.b) {
-                launch.setVelocity(0);
+            if (gamepad2.a && Launch == 0) {
+                Launch = 1200;
+                sleep(300);
+            } else if (gamepad2.a && Launch == 1200) {
+                Launch = 0;
+                sleep(300);
             }
 
-            if (gamepad2.left_bumper) {
-                STP.setPosition(0);
+            if (gamepad2.left_bumper && Stp == 0.2) {
+                Stp = 0;
+                Pass = 200;
+                sleep(300);
+            } else if (gamepad2.left_bumper && Stp == 0) {
+                Stp = 0.2;
+                Pass = 300;
+                sleep(300);
             }
 
-            if (gamepad2.right_bumper) {
-                STP.setPosition(0.1);
-            }
-
-            if (gamepad2.x) {
+            if (gamepad1.x) {
                 DTI.setPosition(0);
-                sleep(3000);
+                sleep(1500);
                 DTI.setPosition(0.45);
             }
 
@@ -153,6 +171,9 @@ public class opmode_1 extends LinearOpMode {
             frontR.setPower(rightFrontPower / speeddiv);
             backL.setPower(leftBackPower / speeddiv);
             backR.setPower(rightBackPower / speeddiv);
+            launch.setVelocity(Launch);
+            pass.setVelocity(Pass);
+            STP.setPosition(Stp);
 
             // Show the elapsed game time and wheel power.
             telemetry.addData("Status", "Run Time: " + runtime.toString());
@@ -172,10 +193,11 @@ public class opmode_1 extends LinearOpMode {
             dashboardTelemetry.addData("Axial  ", "%4.2f", axial);
             dashboardTelemetry.addData("lateral  ", "%4.2f", lateral);
             dashboardTelemetry.addData("yaw  ", "%4.2f", yaw);
-            dashboardTelemetry.addData("launch speed", launch.getVelocity());
+            dashboardTelemetry.addData("launch speed", Launch);
             dashboardTelemetry.addData("speed", speeddiv);
             dashboardTelemetry.addData("space", 0);
             dashboardTelemetry.addData("in", intake.getPower());
+            dashboardTelemetry.addData("passthru", Pass);
             dashboardTelemetry.update();
 
         }
