@@ -6,8 +6,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.CameraName;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -28,64 +36,54 @@ public class camera_test extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+        // set up limelight
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight.pipelineSwitch(1);
+        limelight.setPollRateHz(90); // This sets how often we ask Limelight for data (100 times per second)
+        limelight.start(); // This tells Limelight to start looking!
 
+        // set up wheels
         DcMotor frontL = hardwareMap.get(DcMotor.class, "flm");
         DcMotor backL = hardwareMap.get(DcMotor.class, "blm");
         DcMotor frontR = hardwareMap.get(DcMotor.class, "frm");
         DcMotor backR = hardwareMap.get(DcMotor.class, "brm");
-        DcMotorEx spin = hardwareMap.get(DcMotorEx.class, "spin"); // + is left - is right
-
-        IMU imu = hardwareMap.get(IMU.class, "imu");
-        limelight = hardwareMap.get(Limelight3A.class, "limelight");
-
-        limelight.setPollRateHz(100); // This sets how often we ask Limelight for data (100 times per second)
-        limelight.start(); // This tells Limelight to start looking!
-
-
-        frontL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backL.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        frontR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        backR.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        spin.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-
+        for (DcMotor motor: new DcMotor[] {frontL, backL, frontR, backR}) {
+            motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+            motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        }
         frontL.setDirection(DcMotor.Direction.REVERSE);
         backL.setDirection(DcMotor.Direction.REVERSE);
         frontR.setDirection(DcMotor.Direction.FORWARD);
         backR.setDirection(DcMotor.Direction.FORWARD);
 
-        frontL.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        backL.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        frontR.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        backR.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        spin.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-
-        frontL.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backL.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        frontR.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backR.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        spin.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
+        // set up imu
+        IMU imu = hardwareMap.get(IMU.class, "imu");
         IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
                 RevHubOrientationOnRobot.UsbFacingDirection.FORWARD));
         imu.initialize(parameters);
 
+        // ---
         // Wait for the game to start (driver presses PLAY)
         telemetry.addData("Status", "Initialized");
         telemetry.update();
-
-        limelight.pipelineSwitch(0); // Switch to pipeline number 0
-
         waitForStart();
         runtime.reset();
 
         int speeddiv = 1;
         int AprilTag = 0;
         Integer[] redTags = {30,31,32,33,34,35,36,37};
-        Integer[] blueTags = {30,31,32,33,34,35,36,37};
+        Integer[] blueTags = {38,39,40,41,42,43,44,45};
         double tx = 0;
         double ty = 0;
         double ta = 0;
+
+        AprilTagProcessor aprilTag;
+        VisionPortal visionPortal;
+
+        aprilTag = new AprilTagProcessor.Builder()
+            .build();
 
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
@@ -105,6 +103,7 @@ public class camera_test extends LinearOpMode {
             double rightBackPower = (axialy + lateralx - yaw) / denominator;
 
             LLResult result = limelight.getLatestResult();
+            result.getPythonOutput();
             if (result != null && result.isValid()) {
 
                 Pose3D botpose = result.getBotpose();
@@ -118,6 +117,7 @@ public class camera_test extends LinearOpMode {
                 ty = result.getTy(); // How far up or down the target is (degrees)
                 ta = result.getTa(); // How big the target looks (0%-100% of the image)
                 List<FiducialResult> tags = result.getFiducialResults();
+                result.getBotpose_MT2();
 
                 if (!tags.isEmpty()) {
                     for (FiducialResult tag : tags) {
@@ -132,29 +132,6 @@ public class camera_test extends LinearOpMode {
                 telemetry.addData("Limelight", "No Targets");
             }
 
-            /*
-            if (tx > 0 && Arrays.asList(redTags).contains(AprilTag)) {
-                spin.setPower(-0.02);
-            } else if (tx < 0 && Arrays.asList(redTags).contains(AprilTag)) {
-                spin.setPower(0.02);
-//            } else if (!Arrays.asList(redTags).contains(AprilTag)) {
-//                spin.setTargetPosition(1);
-//                if (spin.getCurrentPosition() < spin.getTargetPosition() && spin.getTargetPosition() == 1) {
-//                    spin.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-//                    spin.setPower(0.02);
-//                } else if (spin.getCurrentPosition() > spin.getTargetPosition() && spin.getTargetPosition() == 1) {
-//                    spin.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-//                    spin.setPower(-0.02);
-//                } else {
-//                    spin.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-//                    spin.setPower(0);
-//                    spin.setTargetPosition(0);
-//                }
-            } else if (!Arrays.asList(redTags).contains(AprilTag)) {
-                spin.setPower(0);
-            }
-             */
-
             // Send calculated power to wheels
             frontL.setPower(leftFrontPower / speeddiv);
             frontR.setPower(rightFrontPower / speeddiv);
@@ -162,7 +139,7 @@ public class camera_test extends LinearOpMode {
             backR.setPower(rightBackPower / speeddiv);
 
             // Show the elapsed game time and wheel power.
-            telemetry.addData("Status", "Run Time: " + runtime.toString());
+//            telemetry.addData("Status", "Run Time: " + runtime.toString());
             telemetry.addData("Front left/Right", "%4.2f, %4.2f", leftFrontPower, rightFrontPower);
             telemetry.addData("Back  left/Right", "%4.2f, %4.2f", leftBackPower, rightBackPower);
             telemetry.addData("Axial  ", "%4.2f", axial);
