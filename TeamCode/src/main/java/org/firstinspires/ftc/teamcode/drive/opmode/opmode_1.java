@@ -63,6 +63,7 @@ public class opmode_1 extends LinearOpMode {
 
         // Wait for the game to start (driver presses PLAY)
 
+
         FtcDashboard dashboard = FtcDashboard.getInstance();
         Telemetry dashboardTelemetry = dashboard.getTelemetry();
 
@@ -76,6 +77,13 @@ public class opmode_1 extends LinearOpMode {
         double Launch = 0;
         double Pass = 0;
         double Stp = 0;
+
+        final int CLUSTER_PIPELINE = 1;
+        final double CAMERA_PITCH_DEG = 45.0;
+        final double ANY = 0, BLUE = 1, RED = 2;
+        final int CLUSTER_ID = 0, NUM_TAGS = 1, RANGE = 2, BEARING = 3,
+                HEIGHT = 4, ELEVATION = 5, STICKER_PITCH = 6, ROLL = 7;
+
 
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
@@ -110,20 +118,14 @@ public class opmode_1 extends LinearOpMode {
                 sleep(100);
             }
 
-//            if (STP.getPosition() == 0.2) {
-//                gamepad2.rumble(10);
-//            } else {
-//                gamepad2.stopRumble();
-//            }
-
             if (gamepad2.dpad_up) {
                 intake.setPower(1);
-                pass.setVelocity(200);
+                Pass = 200;
             }
 
             if (gamepad2.dpad_right) {
                 intake.setPower(-1);
-                pass.setVelocity(-300);
+                Pass = -300;
             }
 
             if (gamepad2.dpad_down) {
@@ -172,15 +174,15 @@ public class opmode_1 extends LinearOpMode {
             STP.setPosition(Stp);
 
             // Show the elapsed game time and wheel power.
-            telemetry.addData("Status", "Run Time: " + runtime.toString());
-            telemetry.addData("Front left/Right", "%4.2f, %4.2f", leftFrontPower, rightFrontPower);
-            telemetry.addData("Back  left/Right", "%4.2f, %4.2f", leftBackPower, rightBackPower);
-            telemetry.addData("Axial  ", "%4.2f", axial);
-            telemetry.addData("lateral  ", "%4.2f", lateral);
-            telemetry.addData("yaw  ", "%4.2f", yaw);
-            telemetry.addData("launch speed", launch.getVelocity());
-            telemetry.addData("speed", speeddiv);
-            telemetry.update();
+//            telemetry.addData("Status", "Run Time: " + runtime.toString());
+//            telemetry.addData("Front left/Right", "%4.2f, %4.2f", leftFrontPower, rightFrontPower);
+//            telemetry.addData("Back  left/Right", "%4.2f, %4.2f", leftBackPower, rightBackPower);
+//            telemetry.addData("Axial  ", "%4.2f", axial);
+//            telemetry.addData("lateral  ", "%4.2f", lateral);
+//            telemetry.addData("yaw  ", "%4.2f", yaw);
+//            telemetry.addData("launch speed", launch.getVelocity());
+//            telemetry.addData("speed", speeddiv);
+//            telemetry.update();
 
             dashboardTelemetry.addData("Front left", "%4.2f", leftFrontPower);
             dashboardTelemetry.addData("Front Right", "%4.2f", rightFrontPower);

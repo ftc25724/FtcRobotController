@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode.drive.opmode;
 
+import com.acmerobotics.dashboard.FtcDashboard;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.CameraName;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
@@ -64,6 +66,10 @@ public class camera_test extends LinearOpMode {
                 RevHubOrientationOnRobot.UsbFacingDirection.FORWARD));
         imu.initialize(parameters);
 
+        FtcDashboard dashboard = FtcDashboard.getInstance();
+        Telemetry dashboardTelemetry = dashboard.getTelemetry();
+
+
         // ---
         // Wait for the game to start (driver presses PLAY)
         telemetry.addData("Status", "Initialized");
@@ -72,18 +78,23 @@ public class camera_test extends LinearOpMode {
         runtime.reset();
 
         int speeddiv = 1;
-        int AprilTag = 0;
-        Integer[] redTags = {30,31,32,33,34,35,36,37};
-        Integer[] blueTags = {38,39,40,41,42,43,44,45};
-        double tx = 0;
-        double ty = 0;
-        double ta = 0;
+
+        final int CLUSTER_PIPELINE = 1;
+        final double CAMERA_PITCH_DEG = 45.0;
+        final double ANY = 0, BLUE = 1, RED = 2;
+        final int CLUSTER_ID = 0, NUM_TAGS = 1, RANGE = 2, BEARING = 3,
+                HEIGHT = 4, ELEVATION = 5, STICKER_PITCH = 6, ROLL = 7;
+
 
         AprilTagProcessor aprilTag;
         VisionPortal visionPortal;
 
-        aprilTag = new AprilTagProcessor.Builder()
-            .build();
+        double alliance = RED;
+
+        Limelight3A limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight.pipelineSwitch(CLUSTER_PIPELINE);
+        limelight.start();
+
 
         // run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
@@ -102,35 +113,29 @@ public class camera_test extends LinearOpMode {
             double rightFrontPower = (axialy - lateralx - yaw) / denominator;
             double rightBackPower = (axialy + lateralx - yaw) / denominator;
 
-            LLResult result = limelight.getLatestResult();
-            result.getPythonOutput();
-            if (result != null && result.isValid()) {
+            // Inputs: [0] 1 = inputs valid (0 makes the script use its own defaults),
+            // [1] alliance, [2] camera pitch in degrees
+            limelight.updatePythonInputs(new double[] {1, alliance, CAMERA_PITCH_DEG, 0, 0, 0, 0, 0});
 
-                Pose3D botpose = result.getBotpose();
-                if (botpose != null) {
-                    double x = botpose.getPosition().x;
-                    double y = botpose.getPosition().y;
-                    telemetry.addData("MT1 Location", "(" + x + ", " + y + ")");
+            while (opModeIsActive()) {
+                LLResult result = limelight.getLatestResult();
+                double[] py = (result != null) ? result.getPythonOutput() : null;
+
+                if (py != null && py.length >= 8 && py[CLUSTER_ID] >= 0) {
+                    dashboardTelemetry.addData("Cluster", "%d  (%d/4 tags)", (int) py[CLUSTER_ID], (int) py[NUM_TAGS]);
+                    dashboardTelemetry.addData("Range (in)", "%.1f", py[RANGE]);
+                    dashboardTelemetry.addData("Bearing (+ left)", "%.2f°", py[BEARING]);
+                    dashboardTelemetry.addData("Height (in)", "%.1f", py[HEIGHT]);
+                    dashboardTelemetry.addData("Elevation", "%.2f°", py[ELEVATION]);
+                    dashboardTelemetry.addData("Sticker pitch", "%.1f°", py[STICKER_PITCH]);
+                    dashboardTelemetry.addData("Roll", "%.1f°  %s", py[ROLL],
+                            Math.abs(py[ROLL]) < 90 ? "right-side up" : "upside down");
+                } else {
+                    dashboardTelemetry.addLine("No cluster");
                 }
-
-                tx = result.getTx();
-                ty = result.getTy(); // How far up or down the target is (degrees)
-                ta = result.getTa(); // How big the target looks (0%-100% of the image)
-                List<FiducialResult> tags = result.getFiducialResults();
-                result.getBotpose_MT2();
-
-                if (!tags.isEmpty()) {
-                    for (FiducialResult tag : tags) {
-                        AprilTag = tag.getFiducialId();
-                        telemetry.addData("Target ID", AprilTag);
-                    }
-                }
-                telemetry.addData("Target X", tx);
-                telemetry.addData("Target Y", ty);
-                telemetry.addData("Target Area", ta);
-            } else {
-                telemetry.addData("Limelight", "No Targets");
+                dashboardTelemetry.update();
             }
+            limelight.stop();
 
             // Send calculated power to wheels
             frontL.setPower(leftFrontPower / speeddiv);
@@ -140,12 +145,12 @@ public class camera_test extends LinearOpMode {
 
             // Show the elapsed game time and wheel power.
 //            telemetry.addData("Status", "Run Time: " + runtime.toString());
-            telemetry.addData("Front left/Right", "%4.2f, %4.2f", leftFrontPower, rightFrontPower);
-            telemetry.addData("Back  left/Right", "%4.2f, %4.2f", leftBackPower, rightBackPower);
-            telemetry.addData("Axial  ", "%4.2f", axial);
-            telemetry.addData("lateral  ", "%4.2f", lateral);
-            telemetry.addData("yaw  ", "%4.2f", yaw);
-            telemetry.update();
+            dashboardTelemetry.addData("Front left/Right", "%4.2f, %4.2f", leftFrontPower, rightFrontPower);
+            dashboardTelemetry.addData("Back  left/Right", "%4.2f, %4.2f", leftBackPower, rightBackPower);
+            dashboardTelemetry.addData("Axial  ", "%4.2f", axial);
+            dashboardTelemetry.addData("lateral  ", "%4.2f", lateral);
+            dashboardTelemetry.addData("yaw  ", "%4.2f", yaw);
+            dashboardTelemetry.update();
         }
     }
 }
